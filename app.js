@@ -1,5 +1,5 @@
 'use strict';
-// Récepteur Reflet : appairage (QR ou code), signalisation WebSocket, affichage WebRTC.
+// Récepteur Reflet : appairage par QR, lien direct avec le téléphone, affichage WebRTC.
 // Aucun réseau hors du téléphone : pas de STUN/TURN, pas de ressource externe.
 (function () {
   // Jamais dans le cadre d'un autre site : il pourrait tromper l'utilisateur sur ce qu'il touche.
@@ -8,33 +8,23 @@
   const show = (id) => {
     for (const s of ['screen-code', 'screen-live', 'screen-ended']) $(s).hidden = s !== id;
   };
-  const wsUrl = () => 'ws://' + location.host + '/ws';
 
+  const LINK = { CONNECTING: 0, OPEN: 1, CLOSED: 3 };
   let ws = null;        // connexion de la session en cours (après appairage)
   let waitWs = null;    // connexion en attente du scan du QR
-  let codeWs = null;    // connexion du code de secours
   let pc = null;
   let closing = false;
   const control = { on: false, blocked: false, channel: null };
   let sessionStarted = false;
   let sessionStartMs = 0;
 
-  const REASONS = {
-    code_disabled: 'Sur le téléphone, appuyez d\'abord sur « Utiliser un code », puis saisissez le code affiché.',
-    bad_code: 'Code incorrect. Vérifiez le code affiché sur le téléphone.',
-    expired: 'Ce code a expiré. Saisissez le nouveau code affiché sur le téléphone.',
-    busy: 'Le téléphone partage déjà son écran avec un autre ordinateur.',
-    locked: 'Trop de codes incorrects. Patientez quelques instants, puis saisissez le nouveau code.',
-    refused: 'La connexion a été refusée sur le téléphone.',
-  };
-
-  // ---------- Session (commune aux deux appairages) ----------
+  // ---------- Session ----------
 
   function end(reason) {
     if (closing) return;
     closing = true;
-    try { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'bye' })); } catch (_) {}
-    for (const s of [ws, waitWs, codeWs]) { try { s && s.close(); } catch (_) {} }
+    try { if (ws && ws.readyState === LINK.OPEN) ws.send(JSON.stringify({ type: 'bye' })); } catch (_) {}
+    for (const s of [ws, waitWs]) { try { s && s.close(); } catch (_) {} }
     try { pc && pc.close(); } catch (_) {}
     closePip(); // sinon une image figée resterait au premier plan
     $('video').srcObject = null;
@@ -49,7 +39,7 @@
   }
 
   function send(obj) {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    if (ws && ws.readyState === LINK.OPEN) ws.send(JSON.stringify(obj));
   }
 
   function setupPeer() {
@@ -152,8 +142,8 @@
     sessionStarted = true;
     sessionStartMs = Date.now();
     ws = sock;
-    for (const s of [waitWs, codeWs]) if (s && s !== sock) { try { s.close(); } catch (_) {} }
-    waitWs = codeWs = null;
+    if (waitWs && waitWs !== sock) { try { waitWs.close(); } catch (_) {} }
+    waitWs = null;
   }
 
   async function onSessionMessage(m, sock) {
@@ -254,9 +244,7 @@
   }
 
   // ---------- Lien direct (ADR 0009, protocol/qr-format.md v2) ----------
-  // Page ouverte par une adresse sécurisée (HTTPS) : elle ne peut pas joindre le serveur du téléphone, et c'est
-  // voulu. Le QR contient de quoi ouvrir un canal WebRTC où chacun vérifie l'identité de l'autre.
-  const direct = window.isSecureContext;
+  // Le QR contient de quoi ouvrir un canal WebRTC où chacun vérifie l'identité de l'autre.
   const hex = (a) => Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
   const unhex = (s) => Uint8Array.from(s.match(/../g) || [], (x) => parseInt(x, 16));
   const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -293,30 +281,30 @@
     throw new Error('aucune adresse locale');
   }
 
-  // Prépare un lien : renvoie le texte du QR et un objet qui s'utilise comme un WebSocket.
+  // Prépare un lien : renvoie le texte du QR et un objet qui s'utilise comme un LINK.
   async function prepareDirect() {
     const phone = await phoneIdentity();
     const link = new RTCPeerConnection({ iceServers: [] });
     const ch = link.createDataChannel('signal', { negotiated: true, id: 0 });
     let keep = null;
     const sock = {
-      readyState: WebSocket.CONNECTING,
+      readyState: LINK.CONNECTING,
       send: (t) => ch.send(t),
       close() {
-        if (sock.readyState === WebSocket.CLOSED) return;
-        sock.readyState = WebSocket.CLOSED;
+        if (sock.readyState === LINK.CLOSED) return;
+        sock.readyState = LINK.CLOSED;
         clearInterval(keep);
         setTimeout(() => link.close(), 200); // laisse partir « bye »
       },
     };
     const lost = () => {
-      if (sock.readyState !== WebSocket.OPEN) return;
+      if (sock.readyState !== LINK.OPEN) return;
       sock.close();
       if (sock.onclose) sock.onclose();
     };
-    ch.onopen = () => { if (sock.readyState === WebSocket.CONNECTING) { sock.readyState = WebSocket.OPEN; clearInterval(keep); } };
+    ch.onopen = () => { if (sock.readyState === LINK.CONNECTING) { sock.readyState = LINK.OPEN; clearInterval(keep); } };
     ch.onclose = lost;
-    ch.onmessage = (ev) => { if (sock.onmessage && sock.readyState === WebSocket.OPEN) sock.onmessage(ev); };
+    ch.onmessage = (ev) => { if (sock.onmessage && sock.readyState === LINK.OPEN) sock.onmessage(ev); };
     // Avant le scan, « failed » n'est qu'une attente : seul un lien déjà ouvert peut être perdu.
     link.onconnectionstatechange = () => { if (link.connectionState === 'failed' || link.connectionState === 'closed') lost(); };
     try {
@@ -402,41 +390,6 @@
     $('qr-left').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
-  // ---------- Code de secours (ADR 0004) ----------
-
-  function codeError(msg) {
-    const e = $('code-error');
-    e.textContent = msg;
-    e.hidden = false;
-    $('connect').disabled = false;
-    $('connect').textContent = 'Afficher l\'écran';
-  }
-
-  $('code-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const code = $('code').value.replace(/\s+/g, '');
-    if (!/^[0-9]{6}$/.test(code)) { codeError('Le code contient 6 chiffres.'); return; }
-    $('code-error').hidden = true;
-    $('connect').disabled = true;
-    closing = false;
-    const sock = new WebSocket(wsUrl());
-    codeWs = sock;
-    sock.onopen = () => sock.send(JSON.stringify({ type: 'hello', code }));
-    sock.onmessage = (ev) => {
-      const m = parse(ev);
-      if (!m) return;
-      onSessionMessage(m, sock).then((handled) => {
-        if (handled) return;
-        if (m.type === 'pending') $('connect').textContent = 'Acceptez la connexion sur le téléphone…';
-        else if (m.type === 'error') { codeWs = null; codeError(REASONS[m.reason] || 'Connexion refusée.'); try { sock.close(); } catch (_) {} }
-      }).catch(() => end('Impossible d\'afficher l\'écran.'));
-    };
-    sock.onclose = () => {
-      if (sock === ws) { onSessionClose(sock); return; }
-      if (sock === codeWs) { codeWs = null; codeError('Connexion au téléphone impossible.'); }
-    };
-  });
-
   // ---------- Commandes pendant le partage ----------
 
   $('fullscreen').addEventListener('click', () => {
@@ -453,7 +406,7 @@
     if (v.videoWidth) { v.style.setProperty('--ar', v.videoWidth / v.videoHeight); showStatus(); }
   });
   function showStatus() {
-    // Ce qui est partagé n'est connu qu'avec le canal chiffré ; sans lui (code), on dit seulement « En direct ».
+    // Ce qui est partagé n'est connu qu'une fois le canal de contrôle ouvert ; avant, on dit seulement « En direct ».
     const known = typeof control.app === 'boolean';
     const what = !known ? 'En direct' : control.app ? 'Une seule appli, en direct' : 'Tout l’écran, en direct';
     const notes = [];
@@ -661,8 +614,22 @@
   $('reload').addEventListener('click', () => location.reload());
   window.addEventListener('beforeunload', () => send({ type: 'bye' }));
 
-  // Page sécurisée : QR. Page servie par le téléphone (secours, ADR 0010) : code à 6 chiffres seulement.
-  $('pair-qr').hidden = !direct;
-  $('pair-code').hidden = direct;
-  if (direct) { renewQr(); setInterval(tick, 500); } else $('code').focus();
+  // ---------- Ouverture hors ligne (ADR 0014, sw.js) ----------
+  if (window.isSecureContext && 'serviceWorker' in navigator) {
+    const sw = navigator.serviceWorker;
+    let updating = !!sw.controller; // première visite : rien à remplacer
+    sw.addEventListener('controllerchange', () => {
+      // Nouvelle version prête : on recharge, sauf pendant un partage (elle servira au suivant).
+      if (updating && !sessionStarted) location.reload();
+      updating = true;
+    });
+    sw.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000); // page laissée ouverte
+    }).catch(() => {});
+    sw.ready.then(() => { $('offline').hidden = false; });
+  }
+
+  // Sans HTTPS, le navigateur ne donne pas accès au chiffrement : aucun QR (échec fermé).
+  if (window.isSecureContext) { renewQr(); setInterval(tick, 500); }
+  else { $('qr').hidden = true; $('qr-info').hidden = true; qrStatus('Ouvrez cette page à son adresse sécurisée, qui commence par https://.'); }
 })();

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Reflet</title>
@@ -20,23 +20,11 @@
     <div>
       <h1>Scannez pour voir votre téléphone ici</h1>
       <p>Ouvrez Reflet sur le téléphone et visez ce code. Rien à installer.</p>
-      <p class="mut">Nouveau code dans <span id="qr-left">2:00</span>. La connexion reste dans votre réseau local.</p>
+      <p class="mut" id="qr-info">Nouveau code dans <span id="qr-left">2:00</span>. La connexion reste dans votre réseau local.</p>
+      <p id="offline" class="mut" hidden>Cette page s'ouvre aussi sans Internet : gardez-la dans vos favoris.</p>
       <p id="qr-status" class="error" role="status" hidden></p>
     </div>
     <canvas id="qr" width="264" height="264" role="img" aria-label="QR code d'appairage"></canvas>
-  </section>
-
-  <section id="pair-code" class="pair" hidden>
-    <div>
-      <h1>Quel code affiche le téléphone ?</h1>
-      <p>6 chiffres, valables une seule fois. La connexion reste dans votre réseau local.</p>
-    </div>
-    <form id="code-form" autocomplete="off">
-      <label for="code">Code à 6 chiffres</label>
-      <input id="code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" required>
-      <p id="code-error" class="error" role="alert" hidden></p>
-      <button type="submit" id="connect">Afficher l'écran</button>
-    </form>
   </section>
 </main>
 
