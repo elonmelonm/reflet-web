@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Reflet</title>
@@ -21,7 +21,6 @@
       <h1>Scannez pour voir votre téléphone ici</h1>
       <p>Ouvrez Reflet sur le téléphone et visez ce code. Rien à installer.</p>
       <p class="mut" id="qr-info">Nouveau code dans <span id="qr-left">2:00</span>. La connexion reste dans votre réseau local.</p>
-      <p id="offline" class="mut" hidden>Cette page s'ouvre aussi sans Internet : gardez-la dans vos favoris.</p>
       <p id="qr-status" class="error" role="status" hidden></p>
     </div>
     <canvas id="qr" width="264" height="264" role="img" aria-label="QR code d'appairage"></canvas>
@@ -56,9 +55,9 @@
 <main id="screen-ended" class="screen" hidden>
   <div class="ended">
     <svg class="mark party" viewBox="32 32 192 192" width="104" height="104" aria-hidden="true"><path class="full" d="M32 52V184A40 40 0 0 0 72 224H204Z"/><path class="ghost" fill-rule="evenodd" d="M52 32H184A40 40 0 0 1 224 72V204ZM90.63 48H184A24 24 0 0 1 208 72V165.37Z"/></svg>
-    <h1>Le partage est terminé</h1>
+    <h1 id="ended-title">Le partage est terminé</h1>
     <p id="ended-reason">Le téléphone a arrêté le partage ou la connexion a été perdue.</p>
-    <p>L'image n'est plus envoyée. Vous pouvez fermer cette page.</p>
+    <p id="ended-note">L'image n'est plus envoyée. Vous pouvez fermer cette page.</p>
     <p id="ended-duration" class="mut" hidden></p>
     <button type="button" id="reload">Partager à nouveau</button>
   </div>

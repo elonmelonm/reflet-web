@@ -9,6 +9,7 @@
     for (const s of ['screen-code', 'screen-live', 'screen-ended']) $(s).hidden = s !== id;
   };
 
+  const MIN_APP = 6; // plus ancienne version de Reflet acceptée (ADR 0018)
   const LINK = { CONNECTING: 0, OPEN: 1, CLOSED: 3 };
   let ws = null;        // connexion de la session en cours (après appairage)
   let waitWs = null;    // connexion en attente du scan du QR
@@ -20,7 +21,7 @@
 
   // ---------- Session ----------
 
-  function end(reason) {
+  function end(reason, party = true) {
     if (closing) return;
     closing = true;
     try { if (ws && ws.readyState === LINK.OPEN) ws.send(JSON.stringify({ type: 'bye' })); } catch (_) {}
@@ -35,7 +36,7 @@
       $('ended-duration').hidden = false;
     }
     show('screen-ended');
-    burstConfetti();
+    if (party) burstConfetti();
   }
 
   function send(obj) {
@@ -146,10 +147,20 @@
     waitWs = null;
   }
 
+  // Version trop ancienne : rien n'a été affiché, la page le dit et prévient le téléphone.
+  function refuseOld(sock) {
+    adopt(sock); // sinon un nouveau code remplacerait l'explication
+    sessionStartMs = 0;
+    $('ended-title').textContent = 'Mettez Reflet à jour';
+    $('ended-note').hidden = true;
+    end('La version de Reflet sur ce téléphone n\'est plus acceptée. Installez la nouvelle version, puis scannez à nouveau.', false);
+  }
+
   async function onSessionMessage(m, sock) {
     switch (m.type) {
       case 'offer': {
         if (typeof m.sdp !== 'string') return;
+        if (!Number.isInteger(m.app) || m.app < MIN_APP) { refuseOld(sock); return true; }
         adopt(sock);
         show('screen-live');
         setupPeer();
@@ -621,21 +632,6 @@
   $('disconnect').addEventListener('click', () => end('Vous avez arrêté le partage. Au revoir !'));
   $('reload').addEventListener('click', () => location.reload());
   window.addEventListener('beforeunload', () => send({ type: 'bye' }));
-
-  // ---------- Ouverture hors ligne (ADR 0014, sw.js) ----------
-  if (window.isSecureContext && 'serviceWorker' in navigator) {
-    const sw = navigator.serviceWorker;
-    let updating = !!sw.controller; // première visite : rien à remplacer
-    sw.addEventListener('controllerchange', () => {
-      // Nouvelle version prête : on recharge, sauf pendant un partage (elle servira au suivant).
-      if (updating && !sessionStarted) location.reload();
-      updating = true;
-    });
-    sw.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
-      setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000); // page laissée ouverte
-    }).catch(() => {});
-    sw.ready.then(() => { $('offline').hidden = false; });
-  }
 
   // Sans HTTPS, le navigateur ne donne pas accès au chiffrement : aucun QR (échec fermé).
   if (window.isSecureContext) { renewQr(); setInterval(tick, 500); }
