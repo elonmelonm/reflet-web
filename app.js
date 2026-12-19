@@ -403,7 +403,14 @@
   });
   $('video').addEventListener('resize', () => {
     const v = $('video');
-    if (v.videoWidth) { v.style.setProperty('--ar', v.videoWidth / v.videoHeight); showStatus(); }
+    if (v.videoWidth) { v.style.setProperty('--ar', v.videoWidth / v.videoHeight); showStatus(); showTurn(); }
+  });
+  // Position de l'image (ADR 0016) : seule demande possible sans le contrôle ; le téléphone décide.
+  const isWide = () => $('video').videoWidth > $('video').videoHeight;
+  function showTurn() { $('turn-label').textContent = isWide() ? 'Passer en portrait' : 'Passer en paysage'; }
+  $('turn').addEventListener('click', () => {
+    const ch = control.channel;
+    if (ch && ch.readyState === 'open') ch.send(JSON.stringify({ type: 'turn', to: isWide() ? 'portrait' : 'landscape' }));
   });
   function showStatus() {
     // Ce qui est partagé n'est connu qu'une fois le canal de contrôle ouvert ; avant, on dit seulement « En direct ».
@@ -438,9 +445,10 @@
       home.setAttribute('aria-label', home.title);
       control.app = m.app;
       control.dark = m.dark === true; // absent des anciennes versions de l'appli
+      $('turn').hidden = m.turn !== true; // absent des anciennes versions de l'appli
       setControl(m.on, m.blocked);
     };
-    channel.onclose = () => { control.dark = false; setControl(false, false); };
+    channel.onclose = () => { $('turn').hidden = true; control.dark = false; setControl(false, false); };
     control.channel = channel;
   }
 

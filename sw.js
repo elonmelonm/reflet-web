@@ -2,15 +2,15 @@
 // Ouverture hors ligne (ADR 0014). Garde une copie de la page, et rien d'autre : aucune donnée de partage ne passe ici.
 // Les deux valeurs sont remplies par scripts/publier-page.sh : l'empreinte de chaque fichier, et celle de l'ensemble.
 const FILES = {
-  "index.html": "sha256-ol41RbaHYzFPG3J+1IhBBz6OjTadgOg8kJzSWr0ug+Q=",
-  "app.js": "sha256-f9jPz1gspcsPI8kesvJMy8f0ZObRfxPrRN7RaQw+HlM=",
+  "index.html": "sha256-KxKkvkdOAIcQlC5G3cFmd3jgGquhDeYyUogTi4/lqWE=",
+  "app.js": "sha256-KaJXdfM+r42AKxVePsuFUfO4qjj16GK87Z0VdLrkEtQ=",
   "style.css": "sha256-YdykBHTaw98kGFyXJKYSaJCKmhte24/GFPerv9+SiOQ=",
   "mona-sans.ttf": "sha256-/W55Y0ta6ASkWqx+LjwqMltBKR+6WQNPRzKwE1uEdbM=",
   "favicon.ico": "sha256-69TcE3jz7T9oLe1G6Y/ZBlx9mi2tsBjGfve7VF5XOHM=",
   "favicon.svg": "sha256-/uhzgzOH2o/DkMzOc8geEeT3ZsdkN7k+Z6pBZ/GtJzo=",
   "vendor/qrcode-1.4.4.js": "sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A="
 };
-const VERSION = '90b23cbb5a515351';
+const VERSION = '39389d98a7b27de4';
 const PREFIX = 'reflet-page-';
 const CACHE = PREFIX + VERSION;
 
