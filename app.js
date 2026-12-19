@@ -20,7 +20,7 @@
   let sessionStartMs = 0;
 
   const REASONS = {
-    code_disabled: 'Sur le téléphone, appuyez d\'abord sur « Pas de caméra ? Utiliser un code », puis saisissez le code affiché.',
+    code_disabled: 'Sur le téléphone, appuyez d\'abord sur « Utiliser un code », puis saisissez le code affiché.',
     bad_code: 'Code incorrect. Vérifiez le code affiché sur le téléphone.',
     expired: 'Ce code a expiré. Saisissez le nouveau code affiché sur le téléphone.',
     busy: 'Le téléphone partage déjà son écran avec un autre ordinateur.',
@@ -223,18 +223,10 @@
     setTimeout(() => layer.remove(), 2600);
   }
 
-  // ---------- Appairage par QR (ADR 0005) ----------
+  // ---------- Appairage par QR (ADR 0009) ----------
   const QR_LIFETIME_MS = 2 * 60 * 1000;
   let qrExpires = 0;
   let retryTimer = null;
-
-  function newToken() {
-    const b = new Uint8Array(16);
-    crypto.getRandomValues(b);
-    let s = '';
-    for (const x of b) s += String.fromCharCode(x);
-    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
 
   function drawQr(text) {
     const qr = qrcode(0, 'M');
@@ -243,9 +235,10 @@
     const n = qr.getModuleCount();
     const c = $('qr');
     const quiet = 4; // marge blanche exigée par la norme QR
-    if (direct) { c.width = c.height = 6 * (n + 2 * quiet); c.style.width = c.style.height = c.width + 24 + 'px'; } // QR plus dense : carrés nets de 6 px
-    const scale = Math.floor(c.width / (n + 2 * quiet));
-    const off = Math.floor((c.width - scale * n) / 2);
+    const scale = 6; // QR dense : carrés nets, assez gros pour un scan à distance normale
+    const off = scale * quiet;
+    c.width = c.height = scale * (n + 2 * quiet);
+    c.style.width = c.style.height = c.width + 24 + 'px'; // 24 px de bordure (style.css)
     const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = '#0F1B2D';
@@ -372,25 +365,17 @@
     const old = waitWs;
     waitWs = null;
     // Lien direct : l'ancien QR reste valable quelques secondes, un scan est peut-être en cours.
-    if (old) setTimeout(() => { if (old !== ws) { try { old.close(); } catch (_) {} } }, direct ? 15000 : 0);
+    if (old) setTimeout(() => { if (old !== ws) { try { old.close(); } catch (_) {} } }, 15000);
     qrExpires = Date.now() + QR_LIFETIME_MS;
-    if (direct) {
-      prepareDirect().then(({ sock, text }) => {
-        if (sessionStarted) { sock.close(); return; }
-        listen(sock);
-        drawQr(text);
-        qrStatus('');
-      }).catch(() => {
-        qrStatus('Ce navigateur ne peut pas préparer la connexion. Nouvel essai…');
-        scheduleRetry(5000);
-      });
-      return;
-    }
-    const token = newToken();
-    drawQr('reflet://pair?v=1&t=' + token);
-    const sock = new WebSocket(wsUrl());
-    sock.onopen = () => { qrStatus(''); sock.send(JSON.stringify({ type: 'wait', token })); };
-    listen(sock);
+    prepareDirect().then(({ sock, text }) => {
+      if (sessionStarted) { sock.close(); return; }
+      listen(sock);
+      drawQr(text);
+      qrStatus('');
+    }).catch(() => {
+      qrStatus('Ce navigateur ne peut pas préparer la connexion. Nouvel essai…');
+      scheduleRetry(5000);
+    });
   }
 
   function listen(sock) {
@@ -398,13 +383,7 @@
     sock.onmessage = (ev) => {
       const m = parse(ev);
       if (!m) return;
-      onSessionMessage(m, sock).then((handled) => {
-        if (handled || m.type !== 'error' || sock !== waitWs) return;
-        waitWs = null;
-        if (m.reason === 'busy') { qrStatus(REASONS.busy); scheduleRetry(10000); }
-        else if (m.reason === 'full') { qrStatus('Trop d\'ordinateurs attendent ce téléphone. Nouvel essai dans quelques secondes…'); scheduleRetry(10000); }
-        else scheduleRetry(0); // jeton expiré ou refusé (doublon) : nouveau QR tout de suite
-      }).catch(() => end('Impossible d\'afficher l\'écran.'));
+      onSessionMessage(m, sock).catch(() => end('Impossible d\'afficher l\'écran.'));
     };
     sock.onclose = () => {
       if (sock === ws) { onSessionClose(sock); return; }
@@ -415,13 +394,13 @@
     };
   }
 
-  setInterval(() => {
+  function tick() {
     if (sessionStarted) return;
     const left = Math.max(0, qrExpires - Date.now());
     if (left === 0) renewQr();
     const s = Math.ceil(left / 1000);
     $('qr-left').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  }, 500);
+  }
 
   // ---------- Code de secours (ADR 0004) ----------
 
@@ -456,13 +435,6 @@
       if (sock === ws) { onSessionClose(sock); return; }
       if (sock === codeWs) { codeWs = null; codeError('Connexion au téléphone impossible.'); }
     };
-  });
-
-  $('use-code').addEventListener('click', () => {
-    $('pair-qr').hidden = true; $('pair-code').hidden = false; $('code').focus();
-  });
-  $('use-qr').addEventListener('click', () => {
-    $('pair-code').hidden = true; $('pair-qr').hidden = false;
   });
 
   // ---------- Commandes pendant le partage ----------
@@ -681,6 +653,8 @@
   $('reload').addEventListener('click', () => location.reload());
   window.addEventListener('beforeunload', () => send({ type: 'bye' }));
 
-  if (direct) $('use-code').hidden = true; // le code passe par le serveur du téléphone, non sécurisé
-  renewQr();
+  // Page sécurisée : QR. Page servie par le téléphone (secours, ADR 0010) : code à 6 chiffres seulement.
+  $('pair-qr').hidden = !direct;
+  $('pair-code').hidden = direct;
+  if (direct) { renewQr(); setInterval(tick, 500); } else $('code').focus();
 })();

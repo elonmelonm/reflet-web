@@ -22,20 +22,18 @@
     <canvas id="qr" width="264" height="264" role="img" aria-label="QR code d'appairage"></canvas>
     <p class="hint">Sur le téléphone, appuyez sur <strong>Scanner</strong> et visez ce code.<br>Nouveau code dans <span id="qr-left">2:00</span>.</p>
     <p id="qr-status" class="error" role="status" hidden></p>
-    <button type="button" id="use-code" class="link">Pas de caméra ? Utiliser un code à 6 chiffres</button>
   </section>
 
   <section id="pair-code" class="pair" hidden>
     <picture><source srcset="img/etape-code-clair.svg" media="(prefers-color-scheme: light)"><img class="ill" src="img/etape-code.svg" alt="" width="240" height="150"></picture>
     <h1>Saisissez le code affiché sur le téléphone</h1>
-    <p class="hint">Sur le téléphone, appuyez d'abord sur <strong>Pas de caméra ? Utiliser un code</strong> : le code à 6 chiffres s'affiche alors.</p>
+    <p class="hint">Il contient 6 chiffres et ne sert qu'une fois.</p>
     <form id="code-form" autocomplete="off">
       <label for="code">Code à 6 chiffres</label>
       <input id="code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" required>
       <p id="code-error" class="error" role="alert" hidden></p>
       <button type="submit" id="connect">Afficher l'écran</button>
     </form>
-    <button type="button" id="use-qr" class="link">Revenir au QR code</button>
   </section>
 
   <p class="hint">La connexion reste dans votre réseau local.</p>
