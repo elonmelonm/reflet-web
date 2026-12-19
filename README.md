@@ -8,4 +8,4 @@ Page ouverte sur l'ordinateur pour afficher l'écran d'un téléphone Android av
 
 Les fichiers sont produits depuis le dépôt de l'appli : ne pas les modifier ici.
 
-Code tiers : voir `VENDOR.md`. Police Space Grotesk : licence SIL OFL, voir `SpaceGrotesk-OFL.txt`.
+Code tiers : voir `VENDOR.md`. Police Mona Sans : licence SIL OFL, voir `MonaSans-OFL.txt`.

@@ -8,26 +8,29 @@
 <title>Reflet</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
-<meta name="theme-color" content="#0F1B2D" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3B0B20" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFD3E2" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="screen-code" class="screen">
-  <div class="brand"><picture><source srcset="logo-clair.svg" media="(prefers-color-scheme: light)"><img src="logo.svg" alt="Reflet" width="108" height="36"></picture></div>
+  <div class="brand"><svg class="mark" viewBox="32 32 192 192" width="30" height="30" aria-hidden="true"><path class="full" d="M32 52V184A40 40 0 0 0 72 224H204Z"/><path class="ghost" fill-rule="evenodd" d="M52 32H184A40 40 0 0 1 224 72V204ZM90.63 48H184A24 24 0 0 1 208 72V165.37Z"/></svg>Reflet</div>
 
   <section id="pair-qr" class="pair">
-    <picture><source srcset="img/etape-scan-clair.svg" media="(prefers-color-scheme: light)"><img class="ill" src="img/etape-scan.svg" alt="" width="240" height="150"></picture>
-    <h1>Scannez ce QR code avec Reflet</h1>
+    <div>
+      <h1>Scannez pour voir votre téléphone ici</h1>
+      <p>Ouvrez Reflet sur le téléphone et visez ce code. Rien à installer.</p>
+      <p class="mut">Nouveau code dans <span id="qr-left">2:00</span>. La connexion reste dans votre réseau local.</p>
+      <p id="qr-status" class="error" role="status" hidden></p>
+    </div>
     <canvas id="qr" width="264" height="264" role="img" aria-label="QR code d'appairage"></canvas>
-    <p class="hint">Sur le téléphone, appuyez sur <strong>Scanner</strong> et visez ce code.<br>Nouveau code dans <span id="qr-left">2:00</span>.</p>
-    <p id="qr-status" class="error" role="status" hidden></p>
   </section>
 
   <section id="pair-code" class="pair" hidden>
-    <picture><source srcset="img/etape-code-clair.svg" media="(prefers-color-scheme: light)"><img class="ill" src="img/etape-code.svg" alt="" width="240" height="150"></picture>
-    <h1>Saisissez le code affiché sur le téléphone</h1>
-    <p class="hint">Il contient 6 chiffres et ne sert qu'une fois.</p>
+    <div>
+      <h1>Quel code affiche le téléphone ?</h1>
+      <p>6 chiffres, valables une seule fois. La connexion reste dans votre réseau local.</p>
+    </div>
     <form id="code-form" autocomplete="off">
       <label for="code">Code à 6 chiffres</label>
       <input id="code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" required>
@@ -35,8 +38,6 @@
       <button type="submit" id="connect">Afficher l'écran</button>
     </form>
   </section>
-
-  <p class="hint">La connexion reste dans votre réseau local.</p>
 </main>
 
 <main id="screen-live" class="live" hidden>
@@ -46,29 +47,32 @@
     <textarea id="keys" class="keys" aria-label="Écrire sur le téléphone" autocomplete="off" autocapitalize="off" spellcheck="false" hidden></textarea>
   </div>
   <div class="bar">
-    <span class="status"><span class="dot" aria-hidden="true"></span><span id="status">En direct</span></span>
+    <span class="status">
+      <svg id="src-all" viewBox="0 0 60 96" width="18" height="28" aria-hidden="true" hidden><rect x="3" y="3" width="54" height="90" rx="13" fill="none" stroke="#3B0B20" stroke-width="6"/><path fill="#3B0B20" d="M11 17V79a6 6 0 0 0 6 6H47.5Z"/><path fill="#fff" d="M15.5 11H43a6 6 0 0 1 6 6V78Z"/></svg>
+      <span id="status">En direct</span></span>
     <span class="actions" id="nav" hidden>
       <button type="button" data-key="back" title="Retour (ou clic droit)" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button type="button" data-key="home" title="Accueil" aria-label="Accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg></button>
       <button type="button" data-key="recents" title="Applis récentes" aria-label="Applis récentes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
     </span>
     <span class="actions">
-      <button type="button" id="sound" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg><span id="sound-label">Activer le son</span></button>
-      <button type="button" id="pip" hidden disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="12" width="6" height="5" rx="1" fill="currentColor"/></svg><span id="pip-label">Fenêtre flottante</span></button>
-      <button type="button" id="fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fullscreen-label">Plein écran</span></button>
-      <button type="button" id="disconnect" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span>Déconnecter</span></button>
+      <button type="button" id="sound" hidden><span id="sound-label">Activer le son</span></button>
+      <button type="button" id="pip" hidden disabled><span id="pip-label">Fenêtre flottante</span></button>
+      <button type="button" id="fullscreen"><span id="fullscreen-label">Plein écran</span></button>
+      <button type="button" id="disconnect"><span>Déconnecter</span></button>
     </span>
   </div>
 </main>
 
 <main id="screen-ended" class="screen" hidden>
-  <div class="party-wrap" aria-hidden="true"><div class="party">🎉</div></div>
-  <h1>Merci d'avoir utilisé Reflet !</h1>
-  <p id="ended-reason">Le téléphone a arrêté le partage ou la connexion a été perdue.</p>
-  <p id="ended-duration" hidden></p>
-  <p class="note">Vous avez aimé ? Notez Reflet sur 5 étoiles depuis l'appli, sur votre téléphone. À bientôt !</p>
-  <p>Pour recommencer, appuyez sur « Partager mon écran » dans Reflet, puis rechargez cette page.</p>
-  <button type="button" id="reload">Recommencer</button>
+  <div class="ended">
+    <svg class="mark party" viewBox="32 32 192 192" width="104" height="104" aria-hidden="true"><path class="full" d="M32 52V184A40 40 0 0 0 72 224H204Z"/><path class="ghost" fill-rule="evenodd" d="M52 32H184A40 40 0 0 1 224 72V204ZM90.63 48H184A24 24 0 0 1 208 72V165.37Z"/></svg>
+    <h1>Le partage est terminé</h1>
+    <p id="ended-reason">Le téléphone a arrêté le partage ou la connexion a été perdue.</p>
+    <p>L'image n'est plus envoyée. Vous pouvez fermer cette page.</p>
+    <p id="ended-duration" class="mut" hidden></p>
+    <button type="button" id="reload">Partager à nouveau</button>
+  </div>
 </main>
 <script src="vendor/qrcode-1.4.4.js"></script>
 <script src="app.js"></script>

@@ -194,13 +194,13 @@
   }
 
   // ---------- Confettis de fin de partage ----------
-  // Gerbe qui jaillit de l'ouverture du cotillon, monte, retombe en tournoyant et s'estompe.
+  // Gerbe qui jaillit du symbole, monte, retombe en tournoyant et s'estompe.
   // Animations CSS (exécutées par le navigateur) ; rien si l'utilisateur limite les animations.
   function burstConfetti() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = document.querySelector('.party').getBoundingClientRect();
-    const ox = box.left + box.width / 2 + 18, oy = box.top + box.height / 2 - 16; // ouverture du cotillon
-    const colors = ['#4FB3E6', '#FFC83D', '#FF7AA2', '#4ADE80', '#FB923C', '#EAF2F8'];
+    const ox = box.left + box.width * .68, oy = box.top + box.height * .32; // milieu du reflet
+    const colors = ['#FF5B35', '#FFD3E2', '#3B0B20', '#FFFFFF', '#FF8FB1', '#FFB199'];
     const layer = document.createElement('div');
     layer.className = 'confetti-layer';
     layer.setAttribute('aria-hidden', 'true');
@@ -241,7 +241,7 @@
     c.style.width = c.style.height = c.width + 24 + 'px'; // 24 px de bordure (style.css)
     const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = '#0F1B2D';
+    g.fillStyle = '#3B0B20';
     for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
       if (qr.isDark(r, col)) g.fillRect(off + col * scale, off + r * scale, scale, scale);
     }
@@ -450,13 +450,20 @@
   });
   $('video').addEventListener('resize', () => {
     const v = $('video');
-    if (v.videoWidth) showStatus();
+    if (v.videoWidth) { v.style.setProperty('--ar', v.videoWidth / v.videoHeight); showStatus(); }
   });
   function showStatus() {
-    const v = $('video');
-    $('status').textContent = control.on
-      ? (control.blocked ? (control.app ? 'Contrôle suspendu ici : touchez Retour ou Accueil' : 'Contrôle suspendu ici : touchez Accueil ou utilisez le téléphone') : (noField ? 'Touchez d’abord un champ de texte (mots de passe exclus)' : document.activeElement === $('keys') ? 'Contrôle actif · clavier prêt' : 'Contrôle actif'))
-      : 'En direct · ' + (v.videoWidth > v.videoHeight ? 'paysage' : 'portrait');
+    // Ce qui est partagé n'est connu qu'avec le canal chiffré ; sans lui (code), on dit seulement « En direct ».
+    const known = typeof control.app === 'boolean';
+    const what = !known ? 'En direct' : control.app ? 'Une seule appli, en direct' : 'Tout l’écran, en direct';
+    const notes = [];
+    if (control.on) notes.push(control.blocked
+      ? (control.app ? 'contrôle suspendu ici : touchez Retour ou Accueil' : 'contrôle suspendu ici : touchez Accueil ou utilisez le téléphone')
+      : noField ? 'touchez d’abord un champ de texte (mots de passe exclus)'
+      : document.activeElement === $('keys') ? 'contrôle actif, clavier prêt' : 'contrôle actif');
+    if (control.dark) notes.push('téléphone en écran noir');
+    $('src-all').toggleAttribute('hidden', control.app !== false);
+    $('status').textContent = what + (notes.length ? '. ' + notes.join('. ').replace(/^./, (c) => c.toUpperCase()) : '');
   }
 
   // ---------- Contrôle du téléphone (ADR 0007) ----------
@@ -477,9 +484,10 @@
       home.title = m.app ? "Revenir à l'appli" : 'Accueil';
       home.setAttribute('aria-label', home.title);
       control.app = m.app;
+      control.dark = m.dark === true; // absent des anciennes versions de l'appli
       setControl(m.on, m.blocked);
     };
-    channel.onclose = () => setControl(false, false);
+    channel.onclose = () => { control.dark = false; setControl(false, false); };
     control.channel = channel;
   }
 

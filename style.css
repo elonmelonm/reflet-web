@@ -1,59 +1,62 @@
-:root { --ink:#EAF2F8; --muted:#A9BCCF; --accent:#4FB3E6; --danger:#F97066; --ground:#0F1B2D; --surface:#16263D; --line:#2A3D58; --on-accent:#0F1B2D; --party-fade:#0F1B2D; color-scheme: light dark; }
-/* Thème clair : suit le réglage du système ou du navigateur. */
-@media (prefers-color-scheme: light) {
-  :root { --ink:#0F1B2D; --muted:#4A5B70; --accent:#0A6FA3; --danger:#B42318; --ground:#F5F7FA; --surface:#FFFFFF; --line:#D5DEE8; --on-accent:#FFFFFF; }
-  #qr { box-shadow: 0 0 0 1px var(--line); }
-}
-/* Space Grotesk, embarquée (licence OFL) : aucun chargement extérieur. */
-@font-face { font-family: "Space Grotesk"; src: url("space-grotesk.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
+/* Identité : docs/brand/README.md. La couleur dit l'état : dragée au repos, bordeaux et tomate en direct. */
+:root { --tomate:#FF5B35; --dragee:#FFD3E2; --bordeaux:#3B0B20; --ground:var(--dragee); --ink:var(--bordeaux); --muted:#7A3A54; --card:#FFFFFF; --danger:#A3132B; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --ground:var(--bordeaux); --ink:var(--dragee); --muted:#DCA3B8; --card:#54182F; --danger:#FF9A7F; } }
+/* Mona Sans, embarquée (licence OFL) : aucun chargement extérieur. */
+@font-face { font-family: Mona; src: url("mona-sans.ttf") format("truetype"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--ground); color: var(--ink); font-family: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { background: var(--ground); color: var(--ink); font: 18px/1.45 Mona, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 [hidden] { display: none !important; }
-.screen { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px 16px; text-align: center; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 24px; }
-.brand img { display: block; height: 36px; width: auto; }
-h1 { margin: 0; font-size: clamp(24px, 4vw, 38px); }
-form { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 360px; }
-label { color: var(--muted); }
-#code { width: 100%; height: 76px; border: 2px solid var(--accent); border-radius: 14px; text-align: center; font: 700 40px "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 6px; color: var(--ink); background: var(--surface); }
-button { min-height: 48px; padding: 0 20px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-form button { width: 100%; height: 56px; font-size: 17px; }
+p { margin: 0; max-width: 38ch; }
+.mut { color: var(--muted); font-size: 16px; }
+.error { color: var(--danger); font-weight: 650; }
+h1, .brand { font-weight: 850; font-stretch: 118%; letter-spacing: -.025em; }
+h1 { margin: 0; font-size: clamp(34px, 5.4vw, 76px); line-height: 1.02; max-width: 12ch; text-wrap: balance; }
+.mark { display: block; flex: none; }
+.mark .full { fill: var(--ink); } .mark .ghost { fill: var(--tomate); }
+.screen { min-height: 100%; display: flex; flex-direction: column; padding: clamp(20px, 4vw, 48px) clamp(20px, 6vw, 96px); }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 27px; line-height: 1; }
+.pair { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px 5vw; padding: 24px 0; }
+.pair > div { flex: 1 1 340px; display: grid; gap: 18px; }
+/* Le QR garde un fond blanc dans les deux thèmes ; sa taille exacte vient de app.js. */
+#qr { flex: none; width: 264px; height: 264px; background: #fff; padding: 12px; border-radius: 28px; image-rendering: pixelated; max-width: 100%; }
+form { flex: 0 1 380px; display: grid; gap: 12px; }
+label { font-weight: 700; }
+#code { width: 100%; height: 96px; border: 0; border-radius: 28px; text-align: center; font: 850 52px Mona, sans-serif; letter-spacing: .1em; color: var(--ink); background: var(--card); }
+button { min-height: 60px; padding: 0 28px; border-radius: 30px; border: 0; background: var(--ink); color: var(--ground); font: inherit; font-weight: 750; cursor: pointer; }
 button:disabled { opacity: .6; cursor: wait; }
-button:focus-visible, #code:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
-.error { color: var(--danger); margin: 0; }
-.hint, #screen-ended p { color: var(--muted); max-width: 560px; line-height: 1.5; margin: 0; }
-.live { position: fixed; inset: 0; display: flex; flex-direction: column; background: #0B1220; }
-.stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
-#video { width: 100%; height: 100%; object-fit: contain; background: #0B1220; }
-.waiting { position: absolute; color: #CBD5E1; margin: 0; }
-.bar { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px; background: #0F172A; border-top: 1px solid #1E293B; }
-.actions { display: flex; gap: 8px; }
-.actions[hidden] { display: none; }
+button:focus-visible, #code:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+#code:focus-visible { outline-color: var(--tomate); }
+
+/* En direct : mêmes couleurs dans les deux thèmes. */
+.live { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bordeaux); color: var(--dragee); }
+.stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; margin: 20px; container-type: size; }
+/* --ar : proportions de l'image reçue (app.js). La vidéo épouse l'image, ses coins peuvent être arrondis. */
+#video { width: min(100cqw, 100cqh * var(--ar, 1.7778)); aspect-ratio: var(--ar, 1.7778); object-fit: contain; border-radius: 14px; }
+.waiting { position: absolute; }
+.bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 60px; padding: 6px 12px 6px 22px; background: var(--tomate); color: var(--bordeaux); font-size: 16px; font-weight: 700; }
+.status { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.status svg { flex: none; }
+.actions { display: flex; flex-wrap: wrap; }
+.bar button { min-height: 48px; padding: 0 14px; border-radius: 24px; background: transparent; color: inherit; display: inline-flex; align-items: center; transition: background .15s; }
+.bar button:hover { background: rgb(59 11 32 / .12); }
+.bar button:disabled { opacity: .5; cursor: default; }
+.bar button svg { width: 20px; height: 20px; }
+/* Son coupé par le navigateur : le bouton doit se voir. */
+#sound.muted { background: var(--bordeaux); color: #fff; }
 .stage.control { cursor: pointer; touch-action: none; user-select: none; }
 .stage.blocked { cursor: not-allowed; }
 .keys { position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; pointer-events: none; }
-.touch { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgba(79,179,230,.45); border: 2px solid #4FB3E6; pointer-events: none; animation: touch .45s ease-out both; }
+.touch { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgb(255 91 53 / .45); border: 2px solid var(--tomate); pointer-events: none; animation: touch .45s ease-out both; }
 @keyframes touch { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.2); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .touch { animation-timing-function: step-start; } }
-.bar button { background: transparent; border: 1px solid var(--line); color: var(--ink); display: inline-flex; align-items: center; gap: 8px; }
-.bar button[hidden] { display: none; }
-#sound.muted { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-#sound.muted .on, #sound:not(.muted) .off { display: none; }
-.bar button:disabled { opacity: .5; cursor: default; }
-.bar button svg { width: 18px; height: 18px; flex: none; }
-.bar button.danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 /* Plein écran : la barre se fait discrète et réapparaît au survol ou au clavier. */
+.live:fullscreen .stage { margin: 0; }
+.live:fullscreen #video { border-radius: 0; }
 .live:fullscreen .bar { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity .2s; }
 .live:fullscreen .bar:hover, .live:fullscreen .bar:focus-within { opacity: 1; }
-.status { display: flex; align-items: center; gap: 8px; padding: 0 10px; color: #CBD5E1; font-size: 14px; }
-.dot { width: 8px; height: 8px; border-radius: 4px; background: #22C55E; }
-.pair { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
-#qr { width: 264px; height: 264px; background: #fff; padding: 12px; border-radius: 16px; border: 0; image-rendering: pixelated; }
-button.link { background: none; color: var(--accent); min-height: 44px; padding: 0 8px; font-weight: 500; text-decoration: underline; }
-.ill { display: block; width: 240px; max-width: 70vw; height: auto; }
-.note { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; color: var(--ink) !important; }
-.party-wrap { position: relative; width: 480px; max-width: 100%; height: 120px; display: flex; align-items: center; justify-content: center; }
+
+.ended { margin: auto 0; display: grid; gap: 18px; justify-items: start; }
+.ended button { margin-top: 10px; }
 .confetti-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
 .confetto { position: absolute; animation: confetti-x var(--dur) linear var(--delay) both; }
 .confetto i { display: block; animation: confetti-y var(--dur) var(--delay) both; }
@@ -64,8 +67,7 @@ button.link { background: none; color: var(--accent); min-height: 44px; padding:
   32% { transform: translateY(var(--up)) rotate(calc(var(--rot) * .35)); opacity: 1; animation-timing-function: cubic-bezier(.55,0,.9,.6); }
   100% { transform: translateY(var(--down)) rotate(var(--rot)); opacity: 0; }
 }
-.party { position: relative; font-size: 76px; line-height: 1; }
-/* Le cotillon se tasse puis se détend (les confettis sont dessinés par app.js). */
+/* Le symbole se tasse puis se détend (les confettis sont dessinés par app.js). */
 #screen-ended:not([hidden]) .party { animation: party-pull .62s cubic-bezier(.34,1.56,.64,1) both; }
 @keyframes party-pull { 0% { transform: scale(1); } 22% { transform: scale(1.18, .82) rotate(7deg); } 60% { transform: scale(.94, 1.08) rotate(-4deg); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { #screen-ended .party { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #screen-ended .party { animation: none; } .touch { animation-timing-function: step-start; } }
